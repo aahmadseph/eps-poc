@@ -1,0 +1,21 @@
+###############################################
+# AuthorizationPolicy
+# REQUIRES a valid JWT to reach profile-service-secure.
+# Without JWT → Istio returns 403 Forbidden.
+# With valid JWT → request reaches the pod,
+# then sephora-auth-commons validates at app layer.
+###############################################
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: eps-require-jwt
+  namespace: eps-real-ns
+spec:
+  selector:
+    matchLabels:
+      app: profile-service-secure
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            requestPrincipals: ["*"]

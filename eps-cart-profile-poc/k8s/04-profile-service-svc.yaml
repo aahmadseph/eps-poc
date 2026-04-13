@@ -1,0 +1,18 @@
+###############################################
+# profile-service K8s Service (single DNS name)
+# Callers use: http://profile-service.eps-real-ns.svc.cluster.local:8080
+# Istio VirtualService does header-based routing.
+###############################################
+apiVersion: v1
+kind: Service
+metadata:
+  name: profile-service
+  namespace: eps-real-ns
+spec:
+  selector:
+    app: profile-service
+    version: legacy
+  ports:
+    - port: 8080
+      targetPort: 8080
+      name: http

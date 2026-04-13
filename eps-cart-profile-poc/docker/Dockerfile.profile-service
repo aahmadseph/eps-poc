@@ -1,0 +1,10 @@
+FROM eclipse-temurin:21-jre-alpine
+
+WORKDIR /app
+COPY profile-service.jar app.jar
+
+EXPOSE 8080
+
+ENV JAVA_TOOL_OPTIONS="-XX:+UseZGC -XX:+ZGenerational -XX:MaxRAMPercentage=50"
+
+ENTRYPOINT ["java", "-jar", "app.jar"]

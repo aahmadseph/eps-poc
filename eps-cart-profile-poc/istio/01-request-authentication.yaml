@@ -1,0 +1,21 @@
+###############################################
+# RequestAuthentication
+# Tells Istio HOW to validate JWTs on the
+# profile-service-secure pods.
+# Does NOT reject unauthenticated requests alone.
+###############################################
+apiVersion: security.istio.io/v1
+kind: RequestAuthentication
+metadata:
+  name: eps-jwt-auth
+  namespace: eps-real-ns
+spec:
+  selector:
+    matchLabels:
+      app: profile-service-secure
+  jwtRules:
+    - issuer: "https://eps-lab.sephora.local"
+      audiences:
+        - "eps-profile-service"
+      jwksUri: "http://jwks-server.eps-real-ns.svc.cluster.local:8080/.well-known/jwks.json"
+      forwardOriginalToken: true

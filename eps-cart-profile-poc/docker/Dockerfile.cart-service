@@ -1,0 +1,10 @@
+FROM eclipse-temurin:17-jre
+
+WORKDIR /app
+COPY cart-service.jar app.jar
+
+EXPOSE 8080
+
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=50"
+
+ENTRYPOINT ["java", "-jar", "app.jar"]

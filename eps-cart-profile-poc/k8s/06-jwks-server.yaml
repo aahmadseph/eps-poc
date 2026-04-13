@@ -1,0 +1,82 @@
+###############################################
+# JWKS Server — serves public keys for JWT validation
+# Used by both Istio (mesh-layer) and
+# sephora-auth-commons (app-layer).
+###############################################
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: jwks-config
+  namespace: eps-real-ns
+data:
+  jwks.json: |
+    {"keys":[{"kty":"RSA","kid":"eps-lab-key-1","use":"sig","alg":"RS256","n":"vsyNg4U6y8GusucSaTyYfyt72CRtZl_-XbRaNJfs09STg6KK-r3OP6UElglJIOE80oA6aiB5IXhWkYgXCGzHYwUjxo_Y5t_Qf8XYAmM4YwKARx7JxHOBjYeD0Lxzc3KMWjzTSq-0XULT1mQSzUa9vCaY1oYuI7X91eRjr2JjBXjC7LTC1lOlncabEZZYkII_hn4a0FlAQbDQB4XwxaWqypAuDlm-NOv9ay-iXfwiwMYzrTc2CHR4u99f_64GIwJEaeH36MZn0eZM4jDUJseyZ-GNArZMY2LkuOXbHLhJLdH6muafMsWAx9uTNed7h7mBcoVPGxMeS_WE5drTYYgXZQ","e":"AQAB"}]}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: jwks-nginx-config
+  namespace: eps-real-ns
+data:
+  default.conf: |
+    server {
+        listen 8080;
+        location /.well-known/jwks.json {
+            root /usr/share/nginx/html;
+            default_type application/json;
+        }
+        location /health {
+            return 200 'ok';
+        }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jwks-server
+  namespace: eps-real-ns
+  labels:
+    app: jwks-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: jwks-server
+  template:
+    metadata:
+      labels:
+        app: jwks-server
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.27-alpine
+          ports:
+            - containerPort: 8080
+          volumeMounts:
+            - name: jwks
+              mountPath: /usr/share/nginx/html/.well-known
+            - name: nginx-conf
+              mountPath: /etc/nginx/conf.d
+      volumes:
+        - name: jwks
+          configMap:
+            name: jwks-config
+            items:
+              - key: jwks.json
+                path: jwks.json
+        - name: nginx-conf
+          configMap:
+            name: jwks-nginx-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: jwks-server
+  namespace: eps-real-ns
+spec:
+  selector:
+    app: jwks-server
+  ports:
+    - port: 8080
+      targetPort: 8080
+      name: http

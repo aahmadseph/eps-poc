@@ -1,0 +1,25 @@
+###############################################
+# Test client pod — curl + jq for manual testing
+# kubectl exec into this to test the flow.
+###############################################
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: test-client
+  namespace: eps-real-ns
+  labels:
+    app: test-client
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: test-client
+  template:
+    metadata:
+      labels:
+        app: test-client
+    spec:
+      containers:
+        - name: curl
+          image: curlimages/curl:8.7.1
+          command: ["sleep", "infinity"]

@@ -1,0 +1,35 @@
+###############################################
+# VirtualService — Header-based routing (ADR-S10)
+# Same URL, Istio routes based on Authorization header.
+#
+# cart-service calls:
+#   http://profile-service.eps-real-ns.svc.cluster.local:8080/...
+#
+# If Authorization: Bearer present → profile-service-secure
+# If no Authorization header       → profile-service (legacy)
+###############################################
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: profile-service-routing
+  namespace: eps-real-ns
+spec:
+  hosts:
+    - profile-service.eps-real-ns.svc.cluster.local
+  http:
+    # Rule 1: Authorization header present → route to secure
+    - match:
+        - headers:
+            Authorization:
+              prefix: "Bearer "
+      route:
+        - destination:
+            host: profile-service-secure.eps-real-ns.svc.cluster.local
+            port:
+              number: 8080
+    # Rule 2: No Authorization header → route to legacy
+    - route:
+        - destination:
+            host: profile-service.eps-real-ns.svc.cluster.local
+            port:
+              number: 8080

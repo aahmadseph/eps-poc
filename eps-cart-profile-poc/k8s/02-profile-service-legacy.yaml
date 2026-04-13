@@ -1,0 +1,80 @@
+###############################################
+# Profile Service — LEGACY (no auth required)
+# Real Java service with sephora-auth-commons
+# enforcement DISABLED (observe-only mode).
+###############################################
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: profile-service-legacy
+  namespace: eps-real-ns
+  labels:
+    app: profile-service
+    version: legacy
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: profile-service
+      version: legacy
+  template:
+    metadata:
+      labels:
+        app: profile-service
+        version: legacy
+    spec:
+      containers:
+        - name: profile-service
+          image: eps-poc/profile-service:latest
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8080
+          env:
+            # Spring profile: disable Kafka, use in-cluster MySQL/Redis
+            - name: SPRING_PROFILES_ACTIVE
+              value: poc
+            # Database
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:mysql://mysql.eps-real-ns.svc.cluster.local:3306/eps_db?useSSL=false&allowPublicKeyRetrieval=true
+            - name: SPRING_DATASOURCE_USERNAME
+              value: root
+            - name: SPRING_DATASOURCE_PASSWORD
+              value: admin123
+            # Redis
+            - name: SPRING_DATA_REDIS_HOST
+              value: redis.eps-real-ns.svc.cluster.local
+            # Disable Kafka consumers
+            - name: KAFKA_CONSUMEMESSAGES
+              value: "false"
+            # EPS Auth — observe only (legacy)
+            # SPRING_APPLICATION_JSON overrides hyphenated YAML keys that env vars can't represent
+            - name: SPRING_APPLICATION_JSON
+              value: '{"sephora":{"eps":{"auth":{"enforcement":{"enabled":false},"issuers":{"auth-service":"https://eps-lab.sephora.local","token-service":"https://eps-lab.sephora.local"},"jwks":{"auth-service":"http://jwks-server.eps-real-ns.svc.cluster.local:8080/.well-known/jwks.json","token-service":"http://jwks-server.eps-real-ns.svc.cluster.local:8080/.well-known/jwks.json"}}}}}'
+            # Disable Spring Cloud Kubernetes config reload (avoids ConfigMap RBAC errors)
+            - name: SPRING_CLOUD_KUBERNETES_ENABLED
+              value: "false"
+            - name: SPRING_CLOUD_KUBERNETES_CONFIG_ENABLED
+              value: "false"
+            - name: SPRING_CLOUD_KUBERNETES_RELOAD_ENABLED
+              value: "false"
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "500m"
+            limits:
+              memory: "1Gi"
+              cpu: "1000m"
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 60
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 90
+            periodSeconds: 15
+            timeoutSeconds: 5
