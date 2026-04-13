@@ -1,0 +1,49 @@
+###############################################
+# VirtualService (EPS-015 equivalent)
+#
+# WHAT IT DOES:
+#   Header-based routing on the "profile-service" hostname.
+#   This is the ADR-S10 pattern — no URL changes needed.
+#
+# HOW IT WORKS:
+#   When cart-service calls:
+#     http://profile-service.eps-ns.svc.cluster.local:8080/v3/accounts/123
+#
+#   Istio's Envoy sidecar intercepts and checks:
+#   1. Does the request have an "Authorization" header?
+#      YES → route to profile-service-secure (port 8080)
+#      NO  → route to profile-service legacy (port 8080)
+#
+#   The caller (cart-service) uses the SAME URL either way.
+#   The only difference is whether it forwards the header.
+#
+# WHY THIS MATTERS:
+#   - No per-service URL changes (ADR-S10)
+#   - Gradual migration: services add header one at a time
+#   - Instant rollback: remove header from config → back to legacy
+###############################################
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: profile-service-routing
+  namespace: eps-ns
+spec:
+  hosts:
+    - profile-service.eps-ns.svc.cluster.local
+  http:
+    # Rule 1: If Authorization header is present → route to secure
+    - match:
+        - headers:
+            Authorization:
+              prefix: "Bearer "
+      route:
+        - destination:
+            host: profile-service-secure.eps-ns.svc.cluster.local
+            port:
+              number: 8080
+    # Rule 2: No Authorization header → route to legacy
+    - route:
+        - destination:
+            host: profile-service.eps-ns.svc.cluster.local
+            port:
+              number: 8080

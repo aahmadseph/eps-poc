@@ -1,0 +1,67 @@
+##############################################
+# profile-service (LEGACY — no auth required)
+# This is the existing unsecured endpoint.
+##############################################
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: profile-service-legacy-config
+  namespace: eps-ns
+data:
+  default.conf: |
+    server {
+        listen 8080;
+        server_name _;
+        location /actuator/health {
+            return 200 '{"status":"UP","service":"profile-service-legacy"}';
+            add_header Content-Type application/json;
+        }
+        location /v3/accounts/ {
+            return 200 '{"profileId":"123456","firstName":"Jane","lastName":"Doe","email":"jane.doe@example.com","biStatus":"BI","region":"US","source":"profile-service-LEGACY (no auth)"}';
+            add_header Content-Type application/json;
+            add_header X-Served-By "profile-service-legacy";
+        }
+        location / {
+            return 200 '{"service":"profile-service-legacy","message":"no auth required"}';
+            add_header Content-Type application/json;
+        }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: profile-service-legacy
+  namespace: eps-ns
+  labels:
+    app: profile-service
+    version: legacy
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: profile-service
+      version: legacy
+  template:
+    metadata:
+      labels:
+        app: profile-service
+        version: legacy
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.27-alpine
+          ports:
+            - containerPort: 8080
+          volumeMounts:
+            - name: config
+              mountPath: /etc/nginx/conf.d
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 2
+            periodSeconds: 5
+      volumes:
+        - name: config
+          configMap:
+            name: profile-service-legacy-config

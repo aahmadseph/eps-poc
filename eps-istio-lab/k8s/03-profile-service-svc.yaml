@@ -1,0 +1,23 @@
+###############################################
+# profile-service K8s Service
+# This is the single DNS name that callers use:
+#   http://profile-service.eps-ns.svc.cluster.local:8080
+#
+# WITHOUT Istio VirtualService: routes to legacy pods
+# WITH Istio VirtualService: header-based routing
+#   - Authorization header present → profile-service-secure
+#   - No Authorization header     → profile-service (legacy)
+###############################################
+apiVersion: v1
+kind: Service
+metadata:
+  name: profile-service
+  namespace: eps-ns
+spec:
+  selector:
+    app: profile-service
+    version: legacy
+  ports:
+    - port: 8080
+      targetPort: 8080
+      name: http

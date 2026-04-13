@@ -1,0 +1,28 @@
+###############################################
+# RequestAuthentication (EPS-014 equivalent)
+#
+# WHAT IT DOES:
+#   Tells Istio's Envoy sidecar HOW to validate JWTs.
+#   - Which issuer to trust
+#   - Where to fetch the public keys (JWKS URI)
+#   - Where to find the JWT in the request
+#
+# IMPORTANT: This does NOT reject requests without JWT.
+#   It only validates JWTs that ARE present.
+#   To REQUIRE a JWT, you need AuthorizationPolicy.
+###############################################
+apiVersion: security.istio.io/v1
+kind: RequestAuthentication
+metadata:
+  name: eps-jwt-auth
+  namespace: eps-ns
+spec:
+  selector:
+    matchLabels:
+      app: profile-service-secure
+  jwtRules:
+    - issuer: "https://eps-lab.sephora.local"
+      audiences:
+        - "eps-profile-service"
+      jwksUri: "http://jwks-server.eps-ns.svc.cluster.local:8080/.well-known/jwks.json"
+      forwardOriginalToken: true

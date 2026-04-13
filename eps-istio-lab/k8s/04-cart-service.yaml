@@ -1,0 +1,27 @@
+###############################################
+# Mock Cart Service
+# A simple Alpine pod with curl/jq.
+# kubectl exec into it to simulate EPS calls
+# with and without Authorization header.
+###############################################
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cart-service
+  namespace: eps-ns
+  labels:
+    app: cart-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cart-service
+  template:
+    metadata:
+      labels:
+        app: cart-service
+    spec:
+      containers:
+        - name: cart
+          image: curlimages/curl:8.7.1
+          command: ["sleep", "infinity"]

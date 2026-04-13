@@ -1,0 +1,82 @@
+###############################################
+# profile-service-secure (JWT required by Istio)
+# Same app image, different config.
+# Istio AuthorizationPolicy enforces JWT here.
+###############################################
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: profile-service-secure-config
+  namespace: eps-ns
+data:
+  default.conf: |
+    server {
+        listen 8080;
+        server_name _;
+        location /actuator/health {
+            return 200 '{"status":"UP","service":"profile-service-secure"}';
+            add_header Content-Type application/json;
+        }
+        location /v3/accounts/ {
+            return 200 '{"profileId":"123456","firstName":"Jane","lastName":"Doe","email":"jane.doe@example.com","biStatus":"BI","region":"US","source":"profile-service-SECURE (JWT validated by Istio)"}';
+            add_header Content-Type application/json;
+            add_header X-Served-By "profile-service-secure";
+        }
+        location / {
+            return 200 '{"service":"profile-service-secure","message":"JWT required"}';
+            add_header Content-Type application/json;
+        }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: profile-service-secure
+  namespace: eps-ns
+  labels:
+    app: profile-service-secure
+    version: secure
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: profile-service-secure
+      version: secure
+  template:
+    metadata:
+      labels:
+        app: profile-service-secure
+        version: secure
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.27-alpine
+          ports:
+            - containerPort: 8080
+          volumeMounts:
+            - name: config
+              mountPath: /etc/nginx/conf.d
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 2
+            periodSeconds: 5
+      volumes:
+        - name: config
+          configMap:
+            name: profile-service-secure-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: profile-service-secure
+  namespace: eps-ns
+spec:
+  selector:
+    app: profile-service-secure
+    version: secure
+  ports:
+    - port: 8080
+      targetPort: 8080
+      name: http

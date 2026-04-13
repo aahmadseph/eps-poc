@@ -1,0 +1,30 @@
+###############################################
+# AuthorizationPolicy (EPS-014 equivalent)
+#
+# WHAT IT DOES:
+#   REQUIRES a valid JWT to reach profile-service-secure.
+#   Without this, RequestAuthentication validates JWTs
+#   but still allows unauthenticated requests through.
+#
+# HOW IT WORKS:
+#   - Checks that the request principal (from JWT) is set
+#   - If no valid JWT → Istio returns 403 Forbidden
+#   - If valid JWT → request proceeds to the pod
+#
+# This is Layer 2 (mesh layer) of defense-in-depth.
+# Layer 3 (app layer) is the shared JAR's EpsAuthorizationFilter.
+###############################################
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: eps-require-jwt
+  namespace: eps-ns
+spec:
+  selector:
+    matchLabels:
+      app: profile-service-secure
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            requestPrincipals: ["*"]  # Any valid JWT principal
